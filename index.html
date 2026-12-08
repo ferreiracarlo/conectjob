@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConectJob — Serviços e Vagas Rápidas</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Ícones leves (Phosphor Icons) -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+
+  <!-- Splash Screen rápida -->
+  <div id="splash-screen" class="splash">
+    <div class="splash-content">
+      <div class="logo-mark">
+        <i class="ph-fill ph-handshake"></i>
+      </div>
+      <h1>Conect<span>Job</span></h1>
+      <p>Conectando quem precisa com quem resolve.</p>
+    </div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="#" class="brand">
+        <i class="ph-fill ph-handshake"></i>
+        <span>Conect<strong>Job</strong></span>
+      </a>
+
+      <nav class="nav-actions">
+        <button class="btn btn-ghost" onclick="openAuthModal('login')">Entrar</button>
+        <button class="btn btn-primary" onclick="openAuthModal('register')">Criar Conta</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Seção Principal (Hero) -->
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-text">
+          <span class="badge">
+            <i class="ph-fill ph-lightning"></i> Vagas e reforços de última hora
+          </span>
+          <h2>Precisa de equipe hoje ou quer fazer um extra?</h2>
+          <p>
+            Garçons, cozinheiros, babás, motoboys, faxineiros e ajudantes conectados em um só lugar — rápido, direto e com histórico de confiança.
+          </p>
+
+          <div class="hero-buttons">
+            <button class="btn btn-primary btn-lg" onclick="openAuthModal('register', 'contratante')">
+              <i class="ph-bold ph-briefcase"></i> Quero Contratar
+            </button>
+            <button class="btn btn-secondary btn-lg" onclick="openAuthModal('register', 'prestador')">
+              <i class="ph-bold ph-user-check"></i> Quero Trabalhar
+            </button>
+          </div>
+        </div>
+
+        <!-- Cartão de destaque visual -->
+        <div class="hero-card">
+          <div class="card-header">
+            <span class="live-dot"></span>
+            <span>Chamado urgente agora</span>
+          </div>
+          <h3>2 Garçons para Evento Noturno</h3>
+          <p class="card-meta">
+            <i class="ph ph-map-pin"></i> Centro • Hoje, 19h às 00h
+          </p>
+          <div class="card-footer">
+            <span class="price">R$ 150,00 / turno</span>
+            <button class="btn btn-sm btn-primary" onclick="openAuthModal('login')">Ver vaga</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categorias Rápidas -->
+    <section class="categories">
+      <div class="container">
+        <div class="section-header">
+          <h3>Encontre por área</h3>
+          <p>Toque em uma categoria para filtrar oportunidades</p>
+        </div>
+
+        <div class="category-grid" id="category-list">
+          <button class="cat-card active" data-category="todos">
+            <i class="ph ph-squares-four"></i>
+            <span>Todos</span>
+          </button>
+          <button class="cat-card" data-category="garcom">
+            <i class="ph ph-wine"></i>
+            <span>Garçons</span>
+          </button>
+          <button class="cat-card" data-category="cozinha">
+            <i class="ph ph-cooking-pot"></i>
+            <span>Cozinheiros</span>
+          </button>
+          <button class="cat-card" data-category="baba">
+            <i class="ph ph-baby"></i>
+            <span>Babás</span>
+          </button>
+          <button class="cat-card" data-category="motoboy">
+            <i class="ph ph-moped"></i>
+            <span>Motoboys</span>
+          </button>
+          <button class="cat-card" data-category="limpeza">
+            <i class="ph ph-sparkle"></i>
+            <span>Faxina</span>
+          </button>
+          <button class="cat-card" data-category="ajudante">
+            <i class="ph ph-wrench"></i>
+            <span>Ajudantes</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mural de Vagas Recentes -->
+    <section class="jobs-section">
+      <div class="container">
+        <div class="section-header row-between">
+          <div>
+            <h3>Chamados em aberto</h3>
+            <p>Oportunidades reais e turnos de última hora</p>
+          </div>
+          <span class="pill-info" id="jobs-count">4 vagas disponíveis</span>
+        </div>
+
+        <div class="jobs-grid" id="jobs-container">
+          <!-- Preenchido via js/app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Diferenciais de Confiança -->
+    <section class="trust-section">
+      <div class="container trust-grid">
+        <div class="trust-item">
+          <i class="ph-fill ph-clock-countdown"></i>
+          <h4>Resposta Rápida</h4>
+          <p>Ideal para imprevistos, fins de semana, eventos e coberturas de turno.</p>
+        </div>
+        <div class="trust-item">
+          <i class="ph-fill ph-shield-check"></i>
+          <h4>Confiança Mútua</h4>
+          <p>Profissionais avaliam contratantes, e contratantes mantêm histórico seguro da equipe.</p>
+        </div>
+        <div class="trust-item">
+          <i class="ph-fill ph-device-mobile"></i>
+          <h4>Simples de Usar</h4>
+          <p>Sem burocracia: cadastre seu perfil em menos de 2 minutos direto pelo celular.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <p><strong>ConectJob</strong> © 2026 — Conectando talentos e oportunidades.</p>
+    </div>
+  </footer>
+
+  <!-- Modal de Login / Cadastro -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <button class="modal-close" onclick="closeAuthModal()" aria-label="Fechar">
+        <i class="ph ph-x"></i>
+      </button>
+
+      <div class="modal-tabs">
+        <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Entrar</button>
+        <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Criar Conta</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div id="register-fields" class="hidden">
+          <label class="form-label">Como você quer usar o ConectJob?</label>
+          <div class="role-selector">
+            <label class="role-option">
+              <input type="radio" name="role" value="prestador" checked />
+              <span><i class="ph ph-user-check"></i> Quero Trabalhar</span>
+            </label>
+            <label class="role-option">
+              <input type="radio" name="role" value="contratante" />
+              <span><i class="ph ph-briefcase"></i> Quero Contratar</span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label for="user-name">Nome completo</label>
+            <input type="text" id="user-name" placeholder="Ex: João Silva" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="user-email">E-mail</label>
+          <input type="email" id="user-email" placeholder="seuemail@exemplo.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="user-password">Senha</label>
+          <input type="password" id="user-password" placeholder="Mínimo 6 caracteres" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="auth-submit-btn">
+          Continuar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
