@@ -1,114 +1,174 @@
-// Vagas iniciais de exemplo (serão substituídas pelo Supabase no próximo passo)
-const sampleJobs = [
+import {
+  supabase,
+  fetchOpenJobs,
+  signUpUser,
+  signInUser,
+  signOutUser,
+  getCurrentProfile
+} from "./supabase.js";
+
+const categoryLabels = {
+  garcom: "Garçom",
+  cozinha: "Cozinheiro",
+  baba: "Babá",
+  motoboy: "Motoboy",
+  limpeza: "Faxina",
+  ajudante: "Ajudante"
+};
+
+// Fallback inicial caso ainda não existam vagas no Supabase
+const fallbackJobs = [
   {
-    id: 1,
+    id: "demo-1",
     title: "Garçom para Casamento",
     category: "garcom",
-    categoryLabel: "Garçom",
     location: "Centro",
-    when: "Sábado • 18h às 01h",
-    pay: "R$ 160,00",
+    schedule_text: "Sábado • 18h às 01h",
+    pay_text: "R$ 160,00",
     urgent: true
   },
   {
-    id: 2,
+    id: "demo-2",
     title: "Motoboy para Turno Noturno",
     category: "motoboy",
-    categoryLabel: "Motoboy",
     location: "Vila Paraíba",
-    when: "Hoje • 18h30 às 23h30",
-    pay: "R$ 110,00 + taxa",
+    schedule_text: "Hoje • 18h30 às 23h30",
+    pay_text: "R$ 110,00 + taxa",
     urgent: true
   },
   {
-    id: 3,
+    id: "demo-3",
     title: "Diarista / Faxina Residencial",
     category: "limpeza",
-    categoryLabel: "Faxina",
     location: "Jardim Esperança",
-    when: "Amanhã • 08h às 16h",
-    pay: "R$ 140,00",
+    schedule_text: "Amanhã • 08h às 16h",
+    pay_text: "R$ 140,00",
     urgent: false
   },
   {
-    id: 4,
+    id: "demo-4",
     title: "Babá para Evento Familiar",
     category: "baba",
-    categoryLabel: "Babá",
     location: "Portal das Colinas",
-    when: "Domingo • 12h às 18h",
-    pay: "R$ 130,00",
+    schedule_text: "Domingo • 12h às 18h",
+    pay_text: "R$ 130,00",
     urgent: false
   }
 ];
 
-// Splash Screen rápida
-window.addEventListener("DOMContentLoaded", () => {
+let currentCategory = "todos";
+let currentProfile = null;
+
+window.addEventListener("DOMContentLoaded", async () => {
   setTimeout(() => {
     const splash = document.getElementById("splash-screen");
     if (splash) splash.classList.add("fade-out");
   }, 900);
 
-  renderJobs("todos");
   setupCategoryFilters();
+  await refreshSessionUI();
+  await loadAndRenderJobs(currentCategory);
+
+  supabase.auth.onAuthStateChange(async () => {
+    await refreshSessionUI();
+  });
 });
 
-// Renderiza os cards de vagas
-function renderJobs(filterCategory) {
+async function refreshSessionUI() {
+  currentProfile = await getCurrentProfile();
+  const navActions = document.querySelector(".nav-actions");
+  if (!navActions) return;
+
+  if (currentProfile) {
+    const roleLabel = currentProfile.role === "contratante" ? "Contratante" : "Prestador";
+    navActions.innerHTML = `
+      <span class="pill-info">${currentProfile.full_name} • ${roleLabel}</span>
+      <button class="btn btn-ghost" onclick="handleLogout()">Sair</button>
+    `;
+  } else {
+    navActions.innerHTML = `
+      <button class="btn btn-ghost" onclick="openAuthModal('login')">Entrar</button>
+      <button class="btn btn-primary" onclick="openAuthModal('register')">Criar Conta</button>
+    `;
+  }
+}
+
+async function loadAndRenderJobs(filterCategory) {
   const container = document.getElementById("jobs-container");
   const countBadge = document.getElementById("jobs-count");
 
-  const filtered =
-    filterCategory === "todos"
-      ? sampleJobs
-      : sampleJobs.filter((job) => job.category === filterCategory);
+  container.innerHTML = `<p style="color: var(--text-muted);">Carregando vagas...</p>`;
 
-  countBadge.textContent = `${filtered.length} ${filtered.length === 1 ? "vaga disponível" : "vagas disponíveis"}`;
+  try {
+    const dbJobs = await fetchOpenJobs(filterCategory);
 
-  if (filtered.length === 0) {
+    if (dbJobs.length === 0 && filterCategory === "todos") {
+      renderJobsList(fallbackJobs, container, countBadge, true);
+      return;
+    }
+
+    renderJobsList(dbJobs, container, countBadge, false);
+  } catch (err) {
+    console.warn("Usando vagas de exemplo:", err.message);
+    const filteredFallback =
+      filterCategory === "todos"
+        ? fallbackJobs
+        : fallbackJobs.filter((job) => job.category === filterCategory);
+    renderJobsList(filteredFallback, container, countBadge, true);
+  }
+}
+
+function renderJobsList(jobs, container, countBadge, isDemo) {
+  countBadge.textContent = `${jobs.length} ${jobs.length === 1 ? "vaga disponível" : "vagas disponíveis"}${isDemo ? " (exemplo)" : ""}`;
+
+  if (jobs.length === 0) {
     container.innerHTML = `<p style="color: var(--text-muted);">Nenhuma vaga nessa categoria no momento.</p>`;
     return;
   }
 
-  container.innerHTML = filtered
-    .map(
-      (job) => `
-      <article class="job-card">
-        <div>
-          <div class="job-top">
-            <span class="job-tag">${job.categoryLabel}</span>
-            ${job.urgent ? `<span class="job-urgent"><i class="ph-fill ph-lightning"></i> Última hora</span>` : ""}
-          </div>
-          <h4 style="margin-top: 10px;">${job.title}</h4>
-          <div class="job-details" style="margin-top: 8px;">
-            <span><i class="ph ph-map-pin"></i> ${job.location}</span>
-            <span><i class="ph ph-clock"></i> ${job.when}</span>
-          </div>
-        </div>
+  container.innerHTML = jobs
+    .map((job) => {
+      const label = categoryLabels[job.category] || job.category;
+      const actionHandler = isDemo
+        ? `openAuthModal('login')`
+        : `handleApplyJob('${job.id}')`;
 
-        <div class="card-footer">
-          <span class="price">${job.pay}</span>
-          <button class="btn btn-sm btn-secondary" onclick="openAuthModal('login')">Candidatar</button>
-        </div>
-      </article>
-    `
-    )
+      return `
+        <article class="job-card">
+          <div>
+            <div class="job-top">
+              <span class="job-tag">${label}</span>
+              ${job.urgent ? `<span class="job-urgent"><i class="ph-fill ph-lightning"></i> Última hora</span>` : ""}
+            </div>
+            <h4 style="margin-top: 10px;">${job.title}</h4>
+            <div class="job-details" style="margin-top: 8px;">
+              <span><i class="ph ph-map-pin"></i> ${job.location}</span>
+              <span><i class="ph ph-clock"></i> ${job.schedule_text}</span>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <span class="price">${job.pay_text}</span>
+            <button class="btn btn-sm btn-secondary" onclick="${actionHandler}">Candidatar</button>
+          </div>
+        </article>
+      `;
+    })
     .join("");
 }
 
-// Filtro por categoria
 function setupCategoryFilters() {
   const buttons = document.querySelectorAll(".cat-card");
   buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       buttons.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      renderJobs(btn.dataset.category);
+      currentCategory = btn.dataset.category;
+      await loadAndRenderJobs(currentCategory);
     });
   });
 }
 
-// Controle do Modal de Login / Cadastro
 function openAuthModal(mode = "login", defaultRole = "prestador") {
   const modal = document.getElementById("auth-modal");
   modal.classList.remove("hidden");
@@ -143,10 +203,98 @@ function switchAuthTab(mode) {
   }
 }
 
-// Simulação inicial do envio do formulário (próximo passo: conectar ao Supabase)
-function handleAuthSubmit(event) {
+async function handleAuthSubmit(event) {
   event.preventDefault();
-  const email = document.getElementById("user-email").value;
-  alert(`Pronto! Formulário validado para ${email}. No próximo passo vamos ligar isso ao Supabase!`);
-  closeAuthModal();
+
+  const isRegister = !document.getElementById("register-fields").classList.contains("hidden");
+  const email = document.getElementById("user-email").value.trim();
+  const password = document.getElementById("user-password").value;
+  const submitBtn = document.getElementById("auth-submit-btn");
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Aguarde...";
+
+  try {
+    if (isRegister) {
+      const name = document.getElementById("user-name").value.trim();
+      const role = document.querySelector('input[name="role"]:checked')?.value || "prestador";
+
+      if (!name) {
+        alert("Informe seu nome completo.");
+        return;
+      }
+
+      const data = await signUpUser({ name, email, password, role });
+      closeAuthModal();
+      event.target.reset();
+
+      if (data.session) {
+        alert("Conta criada e sessão iniciada no ConectJob!");
+      } else {
+        alert("Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.");
+      }
+    } else {
+      await signInUser({ email, password });
+      closeAuthModal();
+      event.target.reset();
+      await refreshSessionUI();
+      await loadAndRenderJobs(currentCategory);
+    }
+  } catch (err) {
+    alert(`Erro na autenticação: ${err.message}`);
+  } finally {
+    submitBtn.disabled = false;
+    switchAuthTab(isRegister ? "register" : "login");
+  }
 }
+
+async function handleLogout() {
+  try {
+    await signOutUser();
+    currentProfile = null;
+    await refreshSessionUI();
+  } catch (err) {
+    alert(`Erro ao sair: ${err.message}`);
+  }
+}
+
+async function handleApplyJob(jobId) {
+  if (!currentProfile) {
+    openAuthModal("login", "prestador");
+    return;
+  }
+
+  if (currentProfile.role !== "prestador") {
+    alert("Apenas perfis de Prestador podem se candidatar às vagas.");
+    return;
+  }
+
+  try {
+    const { error } = await supabase.from("applications").insert({
+      job_id: jobId,
+      worker_id: currentProfile.id,
+      status: "pending"
+    });
+
+    if (error) {
+      if (error.code === "23505") {
+        alert("Você já se candidatou a esta vaga.");
+      } else {
+        throw error;
+      }
+      return;
+    }
+
+    alert("Candidatura enviada com sucesso!");
+  } catch (err) {
+    alert(`Não foi possível candidatar-se: ${err.message}`);
+  }
+}
+
+// Expor funções usadas nos atributos HTML
+window.openAuthModal = openAuthModal;
+window.closeAuthModal = closeAuthModal;
+window.switchAuthTab = switchAuthTab;
+window.handleAuthSubmit = handleAuthSubmit;
+window.handleLogout = handleLogout;
+window.handleApplyJob = handleApplyJob;
