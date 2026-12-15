@@ -4,7 +4,9 @@ import {
   signUpUser,
   signInUser,
   signOutUser,
-  getCurrentProfile
+  getCurrentProfile,
+  uploadAvatar,
+  updateWorkerProfile
 } from "./supabase.js";
 
 const categoryLabels = {
@@ -16,7 +18,6 @@ const categoryLabels = {
   ajudante: "Ajudante"
 };
 
-// Fallback inicial caso ainda não existam vagas no Supabase
 const fallbackJobs = [
   {
     id: "demo-1",
@@ -58,6 +59,7 @@ const fallbackJobs = [
 
 let currentCategory = "todos";
 let currentProfile = null;
+let selectedAvatarFile = null;
 
 window.addEventListener("DOMContentLoaded", async () => {
   setTimeout(() => {
@@ -77,6 +79,9 @@ window.addEventListener("DOMContentLoaded", async () => {
 async function refreshSessionUI() {
   currentProfile = await getCurrentProfile();
   const navActions = document.querySelector(".nav-actions");
+  const workerDashboard = document.getElementById("worker-dashboard");
+  const heroSection = document.getElementById("hero-section");
+
   if (!navActions) return;
 
   if (currentProfile) {
@@ -85,11 +90,101 @@ async function refreshSessionUI() {
       <span class="pill-info">${currentProfile.full_name} • ${roleLabel}</span>
       <button class="btn btn-ghost" onclick="handleLogout()">Sair</button>
     `;
+
+    if (heroSection) heroSection.classList.add("hidden");
+
+    if (currentProfile.role === "prestador" && workerDashboard) {
+      workerDashboard.classList.remove("hidden");
+      populateWorkerProfileForm(currentProfile);
+    }
   } else {
     navActions.innerHTML = `
       <button class="btn btn-ghost" onclick="openAuthModal('login')">Entrar</button>
       <button class="btn btn-primary" onclick="openAuthModal('register')">Criar Conta</button>
     `;
+
+    if (heroSection) heroSection.classList.remove("hidden");
+    if (workerDashboard) workerDashboard.classList.add("hidden");
+  }
+}
+
+function populateWorkerProfileForm(profile) {
+  document.getElementById("prof-name").value = profile.full_name || "";
+  document.getElementById("prof-area").value = profile.work_area || "";
+  document.getElementById("prof-whatsapp").value = profile.whatsapp || "";
+  document.getElementById("prof-address").value = profile.address || "";
+  document.getElementById("prof-availability").value = profile.availability || "";
+  document.getElementById("prof-bio").value = profile.bio || "";
+
+  const avatarImg = document.getElementById("profile-avatar-preview");
+  if (profile.avatar_url) {
+    avatarImg.src = profile.avatar_url;
+  } else {
+    const encodedName = encodeURIComponent(profile.full_name || "ConectJob");
+    avatarImg.src = `https://ui-avatars.com/api/?name=${encodedName}&background=10b981&color=052e16&size=200`;
+  }
+}
+
+function previewAvatarFile(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  if (file.size > 2 * 1024 * 1024) {
+    alert("A foto deve ter no máximo 2 MB.");
+    event.target.value = "";
+    return;
+  }
+
+  selectedAvatarFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById("profile-avatar-preview").src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function handleSaveWorkerProfile(event) {
+  event.preventDefault();
+  if (!currentProfile) return;
+
+  const saveBtn = document.getElementById("save-profile-btn");
+  const statusEl = document.getElementById("profile-save-status");
+
+  saveBtn.disabled = true;
+  saveBtn.innerHTML = `<i class="ph ph-spinner"></i> Salvando...`;
+  statusEl.textContent = "";
+
+  try {
+    let avatarUrl = currentProfile.avatar_url || null;
+
+    if (selectedAvatarFile) {
+      avatarUrl = await uploadAvatar(currentProfile.id, selectedAvatarFile);
+      selectedAvatarFile = null;
+    }
+
+    const updates = {
+      full_name: document.getElementById("prof-name").value.trim(),
+      work_area: document.getElementById("prof-area").value,
+      whatsapp: document.getElementById("prof-whatsapp").value.trim(),
+      address: document.getElementById("prof-address").value.trim(),
+      availability: document.getElementById("prof-availability").value.trim(),
+      bio: document.getElementById("prof-bio").value.trim(),
+      avatar_url: avatarUrl
+    };
+
+    const updated = await updateWorkerProfile(currentProfile.id, updates);
+    currentProfile = { ...currentProfile, ...updated };
+
+    await refreshSessionUI();
+    statusEl.textContent = "Perfil atualizado com sucesso!";
+    setTimeout(() => {
+      statusEl.textContent = "";
+    }, 4000);
+  } catch (err) {
+    alert(`Erro ao salvar perfil: ${err.message}`);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = `<i class="ph-bold ph-floppy-disk"></i> Salvar Meu Perfil`;
   }
 }
 
@@ -229,7 +324,7 @@ async function handleAuthSubmit(event) {
       event.target.reset();
 
       if (data.session) {
-        alert("Conta criada e sessão iniciada no ConectJob!");
+        await refreshSessionUI();
       } else {
         alert("Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.");
       }
@@ -291,10 +386,11 @@ async function handleApplyJob(jobId) {
   }
 }
 
-// Expor funções usadas nos atributos HTML
 window.openAuthModal = openAuthModal;
 window.closeAuthModal = closeAuthModal;
 window.switchAuthTab = switchAuthTab;
 window.handleAuthSubmit = handleAuthSubmit;
 window.handleLogout = handleLogout;
 window.handleApplyJob = handleApplyJob;
+window.previewAvatarFile = previewAvatarFile;
+window.handleSaveWorkerProfile = handleSaveWorkerProfile;

@@ -36,9 +36,103 @@
     </div>
   </header>
 
-  <!-- Seção Principal (Hero) -->
+  <!-- PAINEL DO TRABALHADOR (visível quando logado como prestador) -->
+  <section id="worker-dashboard" class="dashboard-section hidden">
+    <div class="container">
+      <div class="dashboard-header">
+        <div>
+          <span class="badge"><i class="ph-fill ph-user-circle"></i> Área do Trabalhador</span>
+          <h2>Seu Perfil Profissional</h2>
+          <p>Mantenha seus dados atualizados para receber chamados compatíveis com seus horários.</p>
+        </div>
+        <a href="#mural-vagas" class="btn btn-secondary">
+          <i class="ph ph-briefcase"></i> Ver Vagas Disponíveis
+        </a>
+      </div>
+
+      <form id="worker-profile-form" class="profile-card" onsubmit="handleSaveWorkerProfile(event)">
+        <!-- Coluna da Foto -->
+        <div class="profile-avatar-box">
+          <img
+            id="profile-avatar-preview"
+            src="https://ui-avatars.com/api/?name=Conect+Job&background=10b981&color=052e16&size=200"
+            alt="Foto de perfil"
+            class="avatar-preview"
+          />
+          <label for="profile-avatar-input" class="btn btn-secondary btn-sm">
+            <i class="ph ph-camera"></i> Escolher Foto
+          </label>
+          <input type="file" id="profile-avatar-input" accept="image/*" class="hidden" onchange="previewAvatarFile(event)" />
+          <small class="help-text">JPG ou PNG (até 2 MB)</small>
+        </div>
+
+        <!-- Coluna dos Campos -->
+        <div class="profile-fields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prof-name">Nome completo</label>
+              <input type="text" id="prof-name" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prof-area">Área em que trabalha</label>
+              <select id="prof-area" required>
+                <option value="">Selecione sua área principal</option>
+                <option value="garcom">Garçom / Atendimento</option>
+                <option value="cozinha">Cozinheiro(a) / Auxiliar de Cozinha</option>
+                <option value="baba">Babá / Cuidador(a)</option>
+                <option value="motoboy">Motoboy / Entregador</option>
+                <option value="limpeza">Faxina / Diarista</option>
+                <option value="ajudante">Ajudante Geral / Eventos</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="prof-whatsapp">WhatsApp (com DDD)</label>
+              <input type="tel" id="prof-whatsapp" placeholder="(12) 99999-9999" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prof-address">Endereço / Bairro e Cidade</label>
+              <input type="text" id="prof-address" placeholder="Ex: Centro, Guaratinguetá - SP" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prof-availability">Horários de disponibilidade</label>
+            <input
+              type="text"
+              id="prof-availability"
+              placeholder="Ex: Seg a Sex após 18h • Sábados e Domingos o dia todo"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="prof-bio">Resumo rápido da sua experiência (opcional)</label>
+            <textarea
+              id="prof-bio"
+              rows="3"
+              placeholder="Ex: 3 anos de experiência em eventos, casamentos e atendimento ao público."
+            ></textarea>
+          </div>
+
+          <div class="profile-actions">
+            <span id="profile-save-status" class="save-status"></span>
+            <button type="submit" class="btn btn-primary" id="save-profile-btn">
+              <i class="ph-bold ph-floppy-disk"></i> Salvar Meu Perfil
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Seção Principal (Hero - oculta quando o usuário já está logado) -->
   <main>
-    <section class="hero">
+    <section class="hero" id="hero-section">
       <div class="container hero-grid">
         <div class="hero-text">
           <span class="badge">
@@ -119,7 +213,7 @@
     </section>
 
     <!-- Mural de Vagas Recentes -->
-    <section class="jobs-section">
+    <section class="jobs-section" id="mural-vagas">
       <div class="container">
         <div class="section-header row-between">
           <div>
